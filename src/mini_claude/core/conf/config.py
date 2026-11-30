@@ -28,10 +28,14 @@ def get_config() -> MiniClaudeConfig:
     if explicit:
         config_paths = [Path(explicit).expanduser()]
     else:
-        config_paths = [
+        # 全局与项目本地配置可能解析到同一文件（例如 daemon 以 home 为 cwd 启动时，
+        # `.mc/config.toml` 与 `~/.mc/config.toml` 相同），去重避免同一份 TOML 被加载
+        # 两次，导致 mcp.servers 等列表字段被重复追加。
+        raw_paths = [
             Path(_DEFAULT_CONFIG_PATH).expanduser(),
             Path(".mc/config.toml"),
         ]
+        config_paths = list(dict.fromkeys(p.resolve() for p in raw_paths))
 
     for config_path in config_paths:
         if config_path.exists():
