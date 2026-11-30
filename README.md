@@ -23,17 +23,26 @@ flowchart LR
     subgraph DAEMON["mc-core（单实例常驻 daemon）"]
         direction TB
         SM["session manager"]
+        EXT["skills / agents loader"]
         AG["agent loop"]
         TL["tools / sandbox"]
         PM["permissions"]
+        SA["subagent<br/>spawn_agent / agent_result"]
+        MCPM["MCP manager"]
         BUS[["EventBus<br/>进程内事件总线"]]
         EW["event writer"]
         IPC["IPC broadcaster<br/>topic / scope 过滤"]
         TR["trace writer"]
 
+        SM -->|/skill| EXT
+        SA -->|subagent_type 角色| EXT
+        EXT -->|system prompt · 工具白名单| AG
         SM --> AG
         AG --> TL
         AG --> PM
+        AG -->|spawn_agent| SA
+        SA -->|agent_result| AG
+        MCPM -->|注册工具| TL
         SM -->|session.*| BUS
         AG -->|run/step/llm/context 事件| BUS
         TL -->|tool.* / permission.*| BUS
@@ -45,18 +54,25 @@ flowchart LR
     LLM["LLM API<br/>Anthropic 兼容协议"]
     STORE[("~/.mc/sessions")]
     CFG["~/.mc/.env<br/>~/.mc/config.toml"]
+    RES[("skills / agents<br/>.mc · ~/.mc · 内置")]
+    MCP["MCP servers<br/>stdio / tcp"]
 
     TUI -->|JSON-RPC · TCP loopback · NDJSON| SM
     MC -->|JSON-RPC · TCP loopback · NDJSON| SM
     IPC -.->|event 推送| TUI
     IPC -.->|event 推送| MC
     AG -->|HTTPS（ANTHROPIC_BASE_URL）| LLM
+    SA -->|HTTPS| LLM
     SM --> STORE
     EW -->|events.jsonl| STORE
     DAEMON -.->|启动时读取| CFG
+    EXT -.->|三级优先级加载| RES
+    MCPM -->|连接 · 发现工具| MCP
 ```
 
 所有组件产出的事件都先发布到 `EventBus`，再由三类订阅者消费：`event writer` 落盘 `events.jsonl`、`IPC broadcaster` 按 topic/scope 推送给已订阅客户端、`trace writer`（可选）写入追踪日志。
+
+三个扩展点的接入方式：`skills / agents loader` 解析 `/skill` 前缀与 `subagent_type` 角色，把 Markdown 技能 / TOML 角色展开为 system prompt 与工具白名单（三级优先级：项目 `.mc` → 用户 `~/.mc` → 内置）；`MCP manager` 启动时连接 stdio/tcp 的 MCP 服务器、发现工具并注册进 tools/sandbox；`subagent` 由 agent loop 经 `spawn_agent` 派生隔离的嵌套 AgentLoop（可选后台运行，用 `agent_result` 取回结果），同样调用 LLM 并复用 tools / sandbox / permissions。
 
 ## 特性
 
