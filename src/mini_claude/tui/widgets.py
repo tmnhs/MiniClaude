@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from typing import Any
 
 from rich.console import Console
 from rich.markdown import Markdown
-from rich.markup import escape
 from rich.text import Text
 from textual import events
 from textual._context import NoActiveAppError
@@ -27,6 +27,23 @@ _TOKEN_FLUSH_INTERVAL = 0.05
 
 def _preview(s: str, n: int) -> str:
     return s[:n] + "…" if len(s) > n else s
+
+
+# 转义 Textual markup 里的方括号。rich.markup.escape 只转义 `[a-z#/@]` 开头的 `[`，
+# 但 Textual 的 markup 解析器把任意 `[` 都当作标签起始，且会识别 `[Word=value]`、
+# `[A-Z...]` 等写法；一旦用户内容（工具参数/输出/路径）带 `[X="...` 这类片段，
+# 未转义的 `[` 会触发 MarkupError 崩溃。因此这里转义所有 `[`。
+_ESCAPE_MARKUP_RE = re.compile(r"(\\*)(\[)")
+
+
+def escape_markup(text: str) -> str:
+    """将文本安全嵌入 Textual/Rich markup：转义所有 `[`（并同步处理反斜杠）。"""
+
+    def _repl(match: re.Match[str]) -> str:
+        backslashes = match.group(1)
+        return f"{backslashes}{backslashes}\\{match.group(2)}"
+
+    return _ESCAPE_MARKUP_RE.sub(_repl, text)
 
 
 class LogView(VerticalScroll):
@@ -160,9 +177,9 @@ class ToolCallBlock(Widget):
             return f"  [green]remembered[/green]  [dim]{self._elapsed_ms}ms[/dim]"
 
         params_pre = _param_summary(self._tool_name, self._params)
-        line = f"  [dim]tool[/dim] [bold]{self._tool_name}[/bold]"
+        line = f"  [dim]tool[/dim] [bold]{escape_markup(self._tool_name)}[/bold]"
         if params_pre:
-            line += f"  [dim]{escape(params_pre)}[/dim]"
+            line += f"  [dim]{escape_markup(params_pre)}[/dim]"
 
         if self._finished:
             color = "red" if self._is_error else "green"
@@ -189,8 +206,8 @@ class ToolCallBlock(Widget):
         else:
             detail = self.query_one(".detail", Static)
             detail.update(
-                f"[dim]params:[/dim]\n    {escape(self._params_full)}\n"
-                f"[dim]output:[/dim]\n    {escape(self._output)}\n"
+                f"[dim]params:[/dim]\n    {escape_markup(self._params_full)}\n"
+                f"[dim]output:[/dim]\n    {escape_markup(self._output)}\n"
                 f"[dim]elapsed:[/dim] {self._elapsed_ms}ms"
             )
             self.add_class("expanded")
@@ -264,11 +281,11 @@ class SlashCompleteWidget(Static):
             return
         lines: list[str] = []
         for i, (name, desc) in enumerate(self._filtered):
-            desc_part = f"  [dim]{escape(desc)}[/dim]" if desc else ""
+            desc_part = f"  [dim]{escape_markup(desc)}[/dim]" if desc else ""
             if i == self._cursor:
-                lines.append(f"  [bold cyan]❯ /{escape(name)}[/bold cyan]{desc_part}")
+                lines.append(f"  [bold cyan]❯ /{escape_markup(name)}[/bold cyan]{desc_part}")
             else:
-                lines.append(f"    [cyan]/{escape(name)}[/cyan]{desc_part}")
+                lines.append(f"    [cyan]/{escape_markup(name)}[/cyan]{desc_part}")
         lines.append("[dim]  ↑↓ navigate   tab/enter select   esc dismiss[/dim]")
         self.update("\n".join(lines))
 
@@ -587,12 +604,12 @@ class PermissionBlock(Static):
         if not self._affected_paths:
             return ""
         joined = ", ".join(self._affected_paths)
-        return f"  [dim]paths: {escape(joined)}[/dim]"
+        return f"  [dim]paths: {escape_markup(joined)}[/dim]"
 
     def _pending_text(self) -> str:
-        preview = f"  [dim]{escape(self._param_preview)}[/dim]" if self._param_preview else ""
+        preview = f"  [dim]{escape_markup(self._param_preview)}[/dim]" if self._param_preview else ""
         return (
-            f"[bold red]? permission[/bold red]  [bold]{self._tool_name}[/bold]"
+            f"[bold red]? permission[/bold red]  [bold]{escape_markup(self._tool_name)}[/bold]"
             f"{self._paths_suffix()}{preview}"
         )
 
@@ -605,10 +622,10 @@ class PermissionBlock(Static):
         allowed = decision in ("allow_once", "always_allow")
         icon = "[bold green]✓[/bold green]" if allowed else "[bold red]✗[/bold red]"
         label = self._LABEL_MAP.get(decision, decision)
-        preview = f"  [dim]{escape(self._param_preview)}[/dim]" if self._param_preview else ""
+        preview = f"  [dim]{escape_markup(self._param_preview)}[/dim]" if self._param_preview else ""
 
         self.update(
-            f"{icon} permission  [bold]{self._tool_name}[/bold]"
+            f"{icon} permission  [bold]{escape_markup(self._tool_name)}[/bold]"
             f"{self._paths_suffix()}{preview}  [dim]{label}[/dim]"
         )
         self.post_message(self.Resolved(self, decision))

@@ -11,7 +11,6 @@ from typing import Any
 
 from rich import box
 from rich.console import Group
-from rich.markup import escape
 from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
@@ -37,6 +36,7 @@ from mini_claude.tui.widgets import (
     SlashCompleteWidget,
     ToolCallBlock,
     _preview,
+    escape_markup,
 )
 
 logger = logging.getLogger(__name__)
@@ -322,7 +322,7 @@ class MiniClaudeTuiApp(App[None]):
         prompt = event.text_area
         prompt.text = ""
         self._set_prompt_state("busy", prompt=prompt)
-        self._append(Static(f"[bold]>[/bold] {escape(content)}", classes="user-turn"))
+        self._append(Static(f"[bold]>[/bold] {escape_markup(content)}", classes="user-turn"))
 
         self._update_header("running")
         self.run_worker(self._do_send_message(content), name="send_message", exclusive=False)
@@ -781,7 +781,7 @@ class MiniClaudeTuiApp(App[None]):
                         self._session_id, run_count,
                     )
                     self._append(Static(
-                        f"[dim]↩ resumed[/dim] [cyan]{escape(self._session_id)}[/cyan]"
+                        f"[dim]↩ resumed[/dim] [cyan]{escape_markup(self._session_id)}[/cyan]"
                         f"  [dim]{run_count} runs[/dim]",
                         classes="log-line",
                     ))
@@ -807,8 +807,8 @@ class MiniClaudeTuiApp(App[None]):
                     msg = "session not found" if e.code == SESSION_NOT_FOUND else str(e)
                     self._append(Static(
                         f"[bold red]✗ cannot resume[/bold red]  "
-                        f"[cyan]{escape(self._resume_session_id)}[/cyan]  "
-                        f"[dim]{escape(msg)}[/dim]",
+                        f"[cyan]{escape_markup(self._resume_session_id)}[/cyan]  "
+                        f"[dim]{escape_markup(msg)}[/dim]",
                         classes="log-line",
                     ))
                 else:
@@ -901,7 +901,7 @@ class MiniClaudeTuiApp(App[None]):
             run_id = event.get("run_id", "")
             goal = event.get("goal", "")
             self._append(Static(
-                f"[dim]run[/dim]  [cyan]{run_id}[/cyan]  [dim]{escape(_preview(goal, 96))}[/dim]",
+                f"[dim]run[/dim]  [cyan]{run_id}[/cyan]  [dim]{escape_markup(_preview(goal, 96))}[/dim]",
                 classes="run-header",
             ))
             # 回放历史时不进入运行态，避免残留 step/耗时显示
@@ -915,9 +915,9 @@ class MiniClaudeTuiApp(App[None]):
             skill_name = str(event.get("skill_name", ""))
             arguments = str(event.get("arguments", ""))
             args_preview = _preview(arguments, 80) if arguments else ""
-            args_part = f"  [dim]{escape(args_preview)}[/dim]" if args_preview else ""
+            args_part = f"  [dim]{escape_markup(args_preview)}[/dim]" if args_preview else ""
             self._append(Static(
-                f"[bold cyan]/{escape(skill_name)}[/bold cyan]{args_part}",
+                f"[bold cyan]/{escape_markup(skill_name)}[/bold cyan]{args_part}",
                 classes="log-line",
             ))
 
@@ -927,7 +927,7 @@ class MiniClaudeTuiApp(App[None]):
             self._subagent_run_ids[run_id] = description
             self._subagent_start_times[run_id] = time.monotonic()
             short_id = run_id[:8] if len(run_id) >= 8 else run_id
-            desc_part = escape(_preview(description, 72))
+            desc_part = escape_markup(_preview(description, 72))
             self._append(Static(
                 f"[dim]┌─[/dim] [cyan]{desc_part}[/cyan]  [dim]{short_id}[/dim]",
                 classes="log-line",
@@ -939,7 +939,7 @@ class MiniClaudeTuiApp(App[None]):
             description = self._subagent_run_ids.pop(run_id, str(event.get("description", "")))
             start = self._subagent_start_times.pop(run_id, None)
             elapsed = f"  [dim]{time.monotonic() - start:.1f}s[/dim]" if start is not None else ""
-            desc_part = f"[cyan]{escape(_preview(description, 72))}[/cyan]{elapsed}"
+            desc_part = f"[cyan]{escape_markup(_preview(description, 72))}[/cyan]{elapsed}"
             if status == "success":
                 self._append(Static(
                     f"[dim]└─[/dim] [bold green]✓[/bold green] {desc_part}",
@@ -1111,8 +1111,8 @@ class MiniClaudeTuiApp(App[None]):
             color = "bold red" if level == "ERROR" else ("yellow" if level == "WARNING" else "dim")
             self._append(Static(
                 f"[{color}]{level}[/{color}]  "
-                f"[dim]{escape(str(event.get('source', '')))}[/dim]  "
-                f"{escape(str(event.get('message', '')))}",
+                f"[dim]{escape_markup(str(event.get('source', '')))}[/dim]  "
+                f"{escape_markup(str(event.get('message', '')))}",
                 classes="log-line",
             ))
 

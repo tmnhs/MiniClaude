@@ -38,7 +38,7 @@ router = "static"                    # 模型路由策略：static | rule_based 
 # ── Trace ─────────────────────────────────────────────────────
 # 将 agent / LLM 事件以 JSONL 形式落盘，便于回放与调试。
 [trace]
-enabled = false               # 是否开启 trace
+enabled = true               # 是否开启 trace
 file = "~/.mc/logs/trace.jsonl"  # trace 输出文件
 include_llm_payload = false   # 是否记录完整 LLM 请求/响应（体积大且可能含敏感内容）
 
@@ -57,7 +57,7 @@ tool_result_keep = 4000       # 截断后保留的前缀字符数（正整数）
 # ── Sandbox ───────────────────────────────────────────────────
 # Bash 工具的系统级隔离模式；路径列表用于放行工作区/家目录之外的例外目录。
 [sandbox]
-mode = "workspace"                                                 # off（不隔离）| workspace（写操作限定在工作区）| strict（workspace + 禁止网络）
+mode = "off"                                                 # off（不隔离）| workspace（写操作限定在工作区）| strict（workspace + 禁止网络）
 allow_read = ["~/.local/share/uv", "~/.cache/uv", "~/.gitconfig"]  # 工作区外额外可读路径（数组，支持 ~ 展开）
 allow_write = ["~/.cache/uv"]                                      # 工作区外额外可写路径（数组，支持 ~ 展开）
 
