@@ -50,7 +50,8 @@ def _main() -> None:
 
     # trace 命令
     trace_parser = subparsers.add_parser("trace", help="View system trace log")
-    trace_parser.add_argument("run_id", nargs="?", default=None, help="Filter by run ID")
+    trace_parser.add_argument("--rid", dest="run_id", help="Filter by run ID")
+    trace_parser.add_argument("--sid", dest="session_id", help="Filter by session ID")
     trace_parser.add_argument("--layer", choices=["ipc", "event", "llm"], help="Filter by layer")
     trace_parser.add_argument("--direction", help="Filter by direction (e.g. CORE→LLM)")
     trace_parser.add_argument("--raw", action="store_true", help="Output raw NDJSON")
@@ -86,8 +87,9 @@ def _main() -> None:
                     sys.exit(1)
         case "trace":
             cmd_trace(
-                args.run_id,
                 config,
+                run_id=args.run_id,
+                session_id=args.session_id,
                 layer=args.layer,
                 direction=args.direction,
                 raw=args.raw,

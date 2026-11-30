@@ -72,6 +72,7 @@ class IpcEventBroadcaster:
                             layer="ipc",
                             kind="push",
                             run_id=run_id,
+                            session_id=event_dict.get("session_id"),
                             client_id=client_id,
                             data={"sub_id": sub.sub_id, "event_type": event_type},
                         )

@@ -20,9 +20,10 @@ _BOLD = "\033[1m"
 
 # mc trace 子命令：从 daemon.jsonl 读取并展示 trace 记录
 def cmd_trace(
-    run_id: str | None,
     config: MiniClaudeConfig,
     *,
+    run_id: str | None = None,
+    session_id: str | None = None,
     layer: str | None = None,
     direction: str | None = None,
     raw: bool = False,
@@ -38,6 +39,7 @@ def cmd_trace(
             _process_line(
                 line.strip(),
                 run_id=run_id,
+                session_id=session_id,
                 layer=layer,
                 direction=direction,
                 raw=raw,
@@ -52,6 +54,7 @@ def cmd_trace(
                     _process_line(
                         line.strip(),
                         run_id=run_id,
+                        session_id=session_id,
                         layer=layer,
                         direction=direction,
                         raw=raw,
@@ -65,6 +68,7 @@ def _process_line(
     line: str,
     *,
     run_id: str | None,
+    session_id: str | None,
     layer: str | None,
     direction: str | None,
     raw: bool,
@@ -77,6 +81,8 @@ def _process_line(
         return
 
     if run_id is not None and record.run_id != run_id:
+        return
+    if session_id is not None and record.session_id != session_id:
         return
     if layer is not None and record.layer != layer:
         return

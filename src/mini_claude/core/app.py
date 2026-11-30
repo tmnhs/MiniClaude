@@ -281,6 +281,7 @@ class CoreApp:
                 layer="event",
                 kind="event",
                 run_id=event_dict.get("run_id"),
+                session_id=event_dict.get("session_id"),
                 data=event_dict,
             )
         )

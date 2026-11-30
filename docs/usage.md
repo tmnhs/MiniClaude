@@ -75,7 +75,8 @@ mc ping            # 健康检查，返回 pong
 
 ```bash
 mc trace                       # 查看全部
-mc trace <run_id>              # 按 run 过滤
+mc trace --rid <run_id>        # 按 run 过滤
+mc trace --sid <session_id>    # 按 session 过滤
 mc trace --layer llm           # ipc | event | llm
 mc trace --direction "CORE→LLM"  # 按方向过滤
 mc trace --follow              # 实时跟随

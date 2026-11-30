@@ -127,7 +127,7 @@ mc ping           # 验证连通：返回 pong
 | `mc chat` | 终端多轮对话（流式输出 + 内联权限审批） |
 | `mc ping` | 健康检查 |
 | `mc core start/stop/restart/status` | 管理 daemon |
-| `mc trace [RUN_ID] [--layer ipc\|event\|llm] [--follow] [--raw]` | 查看追踪日志 |
+| `mc trace [--rid RUN_ID] [--sid SESSION_ID] [--layer ipc\|event\|llm] [--follow] [--raw]` | 查看追踪日志 |
 | `mc --version` | 版本号 |
 
 ## 文档

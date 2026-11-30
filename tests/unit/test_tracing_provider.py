@@ -57,6 +57,7 @@ async def test_emits_api_call_and_api_response(tmp_path: Path) -> None:
         bus=bus,
         run_id="run-1",
         step=2,
+        session_id="sess-1",
     )
     await writer.stop()
 
@@ -65,9 +66,11 @@ async def test_emits_api_call_and_api_response(tmp_path: Path) -> None:
     assert records[0].kind == "api_call"
     assert records[0].step == 2
     assert records[0].run_id == "run-1"
+    assert records[0].session_id == "sess-1"
     assert records[1].direction == "LLM→CORE"
     assert records[1].kind == "api_response"
     assert records[1].step == 2
+    assert records[1].session_id == "sess-1"
 
 
 # 功能：验证 include_payload=True 时 data 包含完整 messages 和 response text

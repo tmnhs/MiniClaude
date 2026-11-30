@@ -16,6 +16,7 @@ class TraceRecord(BaseModel):
     layer: Literal["ipc", "event", "llm"]
     kind: str  # 类型：command / response / error / push / event / api_call / api_response
     run_id: str | None = None
+    session_id: str | None = None
     step: int | None = None
     client_id: str | None = None
     data: dict[str, Any]
