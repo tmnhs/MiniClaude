@@ -521,6 +521,25 @@ def test_permission_block_shows_paths_without_risk_badge() -> None:
     assert "LOW" not in text
 
 
+# 功能：验证工具名/参数预览/影响路径中的非法 markup 片段被完整转义，不会让审批块渲染崩溃
+# 设计：rich.markup.escape 只转义 `[a-z#/@]` 开头的 `[`，会漏掉 `[X="...`、`[Word=value]`
+#       等 Textual 同样识别为标签的写法，曾导致 MarkupError（"Expected markup value"）。
+#       这里用 Textual 的 Content.from_markup 直接解析 _pending_text，断言不抛错且原文保留。
+def test_permission_block_escapes_markup_in_tool_name_and_params() -> None:
+    block = PermissionBlock(
+        "u1",
+        "bash[x]",  # 工具名带方括号
+        'command="echo \'[X="primar\'',  # 大写标签起始 + 未闭合引号
+        ("/tmp/[weird",),
+    )
+    markup = block._pending_text()
+    content = Content.from_markup(markup)  # 未转义时此处抛 MarkupError
+    plain = content.plain
+    assert "bash[x]" in plain
+    assert "command=\"echo '[X=\"primar'" in plain
+    assert "/tmp/[weird" in plain
+
+
 # 功能：验证高风险选择器不提供 always allow 选项
 # 设计：高风险直接移除该选项与快捷键，而不是给出提示
 def test_permission_select_hides_always_allow_on_high_risk() -> None:
