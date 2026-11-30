@@ -72,8 +72,6 @@ flowchart LR
 
 所有组件产出的事件都先发布到 `EventBus`，再由三类订阅者消费：`event writer` 落盘 `events.jsonl`、`IPC broadcaster` 按 topic/scope 推送给已订阅客户端、`trace writer`（可选）写入追踪日志。
 
-三个扩展点的接入方式：`skills / agents loader` 解析 `/skill` 前缀与 `subagent_type` 角色，把 Markdown 技能 / TOML 角色展开为 system prompt 与工具白名单（三级优先级：项目 `.mc` → 用户 `~/.mc` → 内置）；`MCP manager` 启动时连接 stdio/tcp 的 MCP 服务器、发现工具并注册进 tools/sandbox；`subagent` 由 agent loop 经 `spawn_agent` 派生隔离的嵌套 AgentLoop（可选后台运行，用 `agent_result` 取回结果），同样调用 LLM 并复用 tools / sandbox / permissions。
-
 ## 特性
 
 - **单实例 daemon**：常驻后台，多个 CLI/TUI 客户端共享；未运行时自动拉起。
