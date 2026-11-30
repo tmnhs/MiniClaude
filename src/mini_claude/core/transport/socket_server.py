@@ -163,6 +163,7 @@ class SocketServer:
                     layer="ipc",
                     kind="command",
                     client_id=client_id,
+                    session_id=req.params.get("session_id"),
                     data={"method": req.method, "id": req.id, "params": req.params},
                 )
             )
@@ -209,6 +210,11 @@ class SocketServer:
         if self._trace is not None:
             kind = "error" if isinstance(msg, JsonRpcError) else "response"
             client_id = str(writer.get_extra_info("peername", "<unknown>"))
+            session_id: str | None = None
+            if isinstance(msg, JsonRpcSuccess) and isinstance(msg.result, dict):
+                result_sid = msg.result.get("session_id")
+                if isinstance(result_sid, str):
+                    session_id = result_sid
             self._trace.emit(
                 TraceRecord(
                     ts=now_iso(),
@@ -216,6 +222,7 @@ class SocketServer:
                     layer="ipc",
                     kind=kind,
                     client_id=client_id,
+                    session_id=session_id,
                     data=msg.model_dump(),
                 )
             )

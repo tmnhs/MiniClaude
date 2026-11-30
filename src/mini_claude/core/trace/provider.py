@@ -53,6 +53,7 @@ class TracingProvider:
                 layer="llm",
                 kind="api_call",
                 run_id=run_id,
+                session_id=session_id,
                 step=step,
                 data=call_data,
             )
@@ -89,6 +90,7 @@ class TracingProvider:
                 layer="llm",
                 kind="api_response",
                 run_id=run_id,
+                session_id=session_id,
                 step=step,
                 data=resp_data,
             )
