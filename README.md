@@ -10,8 +10,6 @@ MiniClaude 是一个仿 Claude Code 的本地 AI Agent 系统，面向终端里�
 
 采用「单 daemon + 多客户端」架构：`mc-core` 常驻后台，负责会话管理、agent 循环与工具执行；`mc-tui`（Textual 界面）和 `mc`（命令行）通过本地 TCP 上的 JSON-RPC + NDJSON 接入，多个终端共享同一份会话与执行环境。
 
-与直接调用模型 API 相比，MiniClaude 把执行链路做成可审批、可沙箱、可恢复、可观测的闭环：敏感工具调用先经过权限审批，命令在可选的系统级沙箱中运行；会话与每次 run 的事件全部持久化，支持恢复、回放和上下文压缩；进程内事件总线驱动 TUI 实时渲染，并提供 IPC/事件/LLM 三层 trace。
-
 ```mermaid
 flowchart LR
     subgraph CLIENTS["客户端"]
